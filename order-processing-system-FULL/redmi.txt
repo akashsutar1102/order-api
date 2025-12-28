@@ -1,0 +1,239 @@
+http://localhost:8080/api/auth/login
+{
+  "username": "admin",
+  "password": "admin123"
+}
+
+output:
+{
+    "token": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlcyI6WyJST0xFX0FETUlOIl0sImN1c3RvbWVySWQiOiJBRE1JTl9DVVNUT01FUiIsInN1YiI6ImFkbWluIiwiaWF0IjoxNzY2ODEwMTkzLCJleHAiOjE3NjY4OTY1OTN9.aWlaZqPagpkokLJnyjmrjHy4CJxebhfQwaytWybYU6A",
+    "type": "Bearer",
+    "username": "admin",
+    "roles": [
+        "ROLE_ADMIN"
+    ]
+}
+
+
+
+### Step 1: Login as ADMIN
+
+**Method:** `POST`  
+**URL:** `http://localhost:8080/api/auth/login`  
+**Headers:**
+ 
+Content-Type: application/json
+ 
+**Body:**
+ json
+{
+  "username": "admin",
+  "password": "admin123"
+}
+
+
+**Response:**
+json
+{
+  "token": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlcyI6WyJST0xFX0FETUlOIl0sImN1c3RvbWVySWQiOiJBRE1JTl9DVVNUT01FUiIsInN1YiI6ImFkbWluIiwiaWF0IjoxNzM1MzA4MDAwLCJleHAiOjE3MzUzOTQ0MDB9...",
+  "type": "Bearer",
+  "username": "admin",
+  "roles": ["ROLE_ADMIN"]
+}
+
+
+### Step 2: Login as USER
+
+**Method:** `POST`  
+**URL:** `http://localhost:8080/api/auth/login`  
+**Body:**
+
+{
+  "username": "user",
+  "password": "user123"
+}
+
+
+**Response:**
+json
+{
+  "token": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlcyI6WyJST0xFX1VTRVIiXSwiY3VzdG9tZXJJZCI6IkNVU1QxMDAxIiwic3ViIjoidXNlciIsImlhdCI6MTczNTMwODAwMCwiZXhwIjoxNzM1Mzk0NDAwfQ...",
+  "type": "Bearer",
+  "username": "user",
+  "roles": ["ROLE_USER"]
+}
+
+
+---
+
+### Step 3: Create Order with JWT Token
+
+**Method:** POST  
+**URL:**http://localhost:8080/api/orders  
+**Headers:**
+
+Content-Type: application/json
+Authorization: Bearer <YOUR_TOKEN_HERE>
+
+**Body:**
+json
+{
+  "customerId": "CUST1001",
+  "product": "Laptop",
+  "amount": 75000
+}
+ 
+
+**Response:**
+json
+{
+  "orderId": "e736984b-3630-484a-834f-9f80c06c9094",
+  "status": "CREATED"
+}
+
+
+### Scenario 1: ADMIN Can View All Orders 
+
+1. Login as **admin** (get token)
+2. Create order for CUST1001
+3. Create order for CUST2002
+4. Get order for CUST1001  Success
+5. Get order for CUST2002  Success
+6. List orders for CUST1001 Success
+7. List orders for CUST2002 Success
+
+**Admin can access ALL orders regardless of customer ID**
+
+---
+
+### Scenario 2: USER Can Only View Their Own Orders 
+
+1. Login as **user** (get token - customerId: CUST1001)
+2. Create order for CUST1001 Success
+3. Try to get order for CUST2002  **403 Forbidden**
+4. Try to list orders for CUST2002  **403 Forbidden**
+5. Get order for CUST1001  Success
+6. List orders for CUST1001 Success
+
+**User can only access orders for their own customer ID (CUST1001)**
+
+---
+
+### Scenario 3: No Token = Unauthorized 
+
+**Method:** `POST`  
+**URL:** `http://localhost:8080/api/orders`  
+**Headers:**
+ 
+Content-Type: application/json
+(NO Authorization header)
+ 
+
+**Response:** `401 Unauthorized`
+
+---
+
+### Scenario 4: Invalid Token = Unauthorized 
+
+**Method:** `POST`  
+**URL:** `http://localhost:8080/api/orders`  
+
+
+# 1. Login as admin
+POST /api/auth/login
+{
+  "username": "admin",
+  "password": "admin123"
+}
+# Save token as {{adminToken}}
+
+# 2. Create order for CUST1001
+POST /api/orders
+Authorization: Bearer {{adminToken}}
+{
+  "customerId": "CUST1001",
+  "product": "Laptop",
+  "amount": 75000
+}
+# Save orderId as {{order1Id}}
+
+# 3. Create order for CUST2002
+POST /api/orders
+Authorization: Bearer {{adminToken}}
+{
+  "customerId": "CUST2002",
+  "product": "Desktop",
+  "amount": 95000
+}
+# Save orderId as {{order2Id}}
+
+# 4. Get order1 (CUST1001) -  succeed 
+GET /api/orders/{{order1Id}}
+Authorization: Bearer {{adminToken}}
+
+# 5. Get order2 (CUST2002) -succeed 
+GET /api/orders/{{order2Id}}
+Authorization: Bearer {{adminToken}}
+
+# 6. List orders for CUST1001 -  succeed 
+GET /api/orders?customerId=CUST1001
+Authorization: Bearer {{adminToken}}
+
+# 7. List orders for CUST2002 - succeed 
+GET /api/orders?customerId=CUST2002
+Authorization: Bearer {{adminToken}}
+ 
+
+---
+
+### Test 2: User Restricted Access
+
+ bash
+# 1. Login as user (customerId: CUST1001)
+POST /api/auth/login
+{
+  "username": "user",
+  "password": "user123"
+}
+
+output :
+{
+    "token": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlcyI6WyJST0xFX1VTRVIiXSwiY3VzdG9tZXJJZCI6IkNVU1QxMDAxIiwic3ViIjoidXNlciIsImlhdCI6MTc2NjgxMDg4MiwiZXhwIjoxNzY2ODk3MjgyfQ.kXMNiFyvDWNX8cav4JaLfkJX1pJrNQ1GxMG-YDkGK9g",
+    "type": "Bearer",
+    "username": "user",
+    "roles": [
+        "ROLE_USER"
+    ]
+}
+# Save token as {{userToken}}
+
+# 2. Create order for CUST1001 - succeed
+POST /api/orders
+Authorization: Bearer {{userToken}}
+{
+  "customerId": "CUST1001",
+  "product": "Mouse",
+  "amount": 1500
+}
+# Save orderId as {{userOrderId}}
+
+# 3. Get own order -succeed 
+GET /api/orders/{{userOrderId}}
+Authorization: Bearer {{userToken}}
+
+# 4. List own orders - succeed 
+GET /api/orders?customerId=CUST1001
+Authorization: Bearer {{userToken}}
+
+# 5. Try to get admin's order (CUST2002) -  403 Forbidden
+GET /api/orders/{{order2Id}}
+Authorization: Bearer {{userToken}}
+
+# 6. Try to list other customer's orders 
+GET /api/orders?customerId=CUST2002
+Authorization: Bearer {{userToken}}
+ 
+
+
+
+
